@@ -150,9 +150,10 @@
   ansible.builtin.systemd_service:
     name: "{{ DOCKER_COMPOSE_SERVICE_NAME }}"
     state: "{{ service_state }}"
+    enabled: "{{ omit if (DOCKER_COMPOSE_SERVICE_SYSTEMD_ENABLED | bool) else false }}"
     daemon_reload: true
 
 - name: Ensure Service(s) is Enabled
   ansible.builtin.systemd_service:
     name: "{{ DOCKER_COMPOSE_SERVICE_NAME }}"
-    enabled: true
+    enabled: "{{ DOCKER_COMPOSE_SERVICE_SYSTEMD_ENABLED | bool }}"
