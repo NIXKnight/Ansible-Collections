@@ -38,6 +38,7 @@ An Ansible role for deploying and managing Docker Compose services with systemd 
 | `DOCKER_COMPOSE_SERVICE_SYSTEMD_AFTER` | `docker.service` | Systemd service ordering | string |
 | `DOCKER_COMPOSE_SERVICE_SYSTEMD_FILE` | `/etc/systemd/system/{{ DOCKER_COMPOSE_SERVICE_NAME }}.service` | Systemd service file path | string |
 | `DOCKER_COMPOSE_SERVICE_SYSTEMD_DEFAULT_STATE` | `started` | Default systemd unit state when no change is detected | string |
+| `DOCKER_COMPOSE_SERVICE_SYSTEMD_ENABLED` | `true` | Whether the systemd unit is enabled at boot | bool |
 | `DOCKER_COMPOSE_SERVICE_SET_GROUP_ID` | `false` | Resolve `docker` group GID and expose it as `DOCKER_GID` in the unit's `Environment` | bool |
 | `DOCKER_COMPOSE_SERVICE_CONFIG_PATH` | `""` | Additional configuration directory path | string |
 | `DOCKER_COMPOSE_SERVICE_IMAGES` | `{}` | Docker images to manage with tags | dict |
@@ -67,6 +68,7 @@ The following behaviors are important to understand before adopting this role:
 - **Restrictive defaults applied to managed paths**: the role now applies `0750` to directories, `0640` to the rendered `docker-compose.yml`, and `0644` to the systemd unit, all owned by `root:root`. Operators with different ownership or mode requirements **MUST** override the `*_MODE` / `*_OWNER` / `*_GROUP` defaults. Directory tasks intentionally do **not** use `recurse: true` so existing bind-mount data, secrets, and post-deploy artifacts are left untouched.
 - **Registry authentication is out of band**: the role does not bundle a `docker login` step. Use `community.docker.docker_login` (or an equivalent out-of-band mechanism) before invoking the role when pulls require credentials.
 - **Mutable-tag refresh requires `DOCKER_COMPOSE_SERVICE_FORCE_IMAGE_REFRESH: true`** (default `false`). Immutable-tag deployments (e.g. pinned semver tags) work without it. When set, the planner schedules a pull even if the local tag is present, and the resulting `changed` status propagates to the service-restart handler.
+- **Systemd boot enablement defaults to `true` for backward compatibility**. Set `DOCKER_COMPOSE_SERVICE_SYSTEMD_ENABLED: false` for transactional candidate deployments that must start for validation without remaining enabled at boot; the role disables the unit before its start or restart operation and preserves the disabled state in the final enablement task.
 - **Manual `docker compose` invocations**: always pass `-p <DOCKER_COMPOSE_SERVICE_NAME>` to avoid creating orphan projects under a different project name than the one used by the role.
 - **Untrusted variables**: any user-controlled value fed into `DOCKER_COMPOSE_SERVICE_MANIFEST.content` **MUST** be marked `!unsafe` to disable Ansible's upstream Jinja resolution -- the role's `to_nice_yaml` happens after variable resolution.
 - **Pre-provisioned Python SDK**: when `DOCKER_COMPOSE_SERVICE_INSTALL_PYTHON_DOCKER` is set to `false`, the operator **MUST** pre-provision the `python3-docker` distro package on the target. `docker_image_mgmt_plan` imports `docker` at module-load time; without it the module fails before any task runs.
